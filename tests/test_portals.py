@@ -65,12 +65,20 @@ def test_therapist_to_parent_portal_loop(portals):
     tpl = json.loads((root / "runs" / "demo" / "exercise_0" / "template.json").read_text(encoding="utf-8"))
     main = next(r for r in tpl["rules"] if r["type"] == "rep_rom")
 
+    # therapist portal: listen to a cue sentence before approving it
+    code, preview = _call(ther + "/api/voice-preview", {"text": "Lovely work!"})
+    assert code == 200 and urllib.request.urlopen(ther + preview["url"]).status == 200
+    assert _call(ther + "/api/voice-preview", {"text": "  "})[0] == 400
+    assert _call(ther + "/api/voice-preview", {"text": "a" * 301})[0] == 400
+    tpl["cues"][1]["text"]["en"] = "Lovely work!"
+
     # therapist portal: approve with an edit made in the review step, then prescribe with child targets
     tpl["rep_target"] = 4
     code, a = _call(ther + "/api/approve", {"run": "/runs/demo", "folder": "exercise_0", "template": tpl,
                                             "exercise_id": "arm_raise", "by": "Dr. Priya", "reason": "test"})
     assert code == 200 and a["version"] == 1
     assert portals["clinic"].approved("arm_raise")[0]["rep_target"] == 4  # the edit is what got approved
+    assert portals["clinic"].approved("arm_raise")[0]["cues"][1]["text"]["en"] == "Lovely work!"
     code, err = _call(ther + "/api/approve", {"run": "/runs/demo", "folder": "exercise_0", "template": tpl,
                                               "exercise_id": "arm_raise", "by": "", "reason": ""})
     assert code == 400 and "name" in err["error"]
