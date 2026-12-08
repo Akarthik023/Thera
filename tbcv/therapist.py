@@ -37,7 +37,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from tbcv import ai_draft, render, video
+from tbcv import ai_draft, render, speech, video
 from tbcv.config import CVConfig, make_pose
 from tbcv.consistency import compare_on_track
 from tbcv.drafting import draft_template, finalize
@@ -202,6 +202,8 @@ def draft(out_dir: Path, person_id: int, cfg: CVConfig | None = None, *, perform
         shutil.rmtree(old, ignore_errors=True)
 
     exercises = []
+    stt = speech.provider()  # off unless TB_STT_PROVIDER is set
+    heard = speech.transcribe_video(Path(artifact["video"]["source"]), out_dir, stt) if stt else None
     by_name = features_for_hint(exercise_hint)
     for k, seg in enumerate(segs):
         prefer = by_name
@@ -221,7 +223,10 @@ def draft(out_dir: Path, person_id: int, cfg: CVConfig | None = None, *, perform
         tpl = finalize(tpl, fs)
         ai = ai_draft.provider()  # off unless TB_AI_PROVIDER is set
         if ai is not None:
-            tpl = ai_draft.improve_wording(tpl, ai)
+            tpl = ai_draft.improve_wording(tpl, ai, heard["text"] if heard else None)
+        if heard and heard["dummy"]:
+            tpl["review_flags"].append({"field": "transcript", "severity": "attention",
+                                        "reason": "DUMMY transcript (the narration was not really heard)."})
         ex_dir = out_dir / f"exercise_{k}"
         ex_dir.mkdir()
         # media fields hold file names relative to the exercise folder in this CV-only POC

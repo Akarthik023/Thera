@@ -72,6 +72,8 @@ class DummyGemini:
             "cues": {k: {"en": text} for k, text in self.CUES.items() if k in request["cues"]},
             "review_notes": ["Sample wording from the dummy AI. Check every sentence before approving."],
         }
+        if request.get("transcript"):
+            reply["review_notes"].append("A narration transcript was received with this request.")
         instructions = (wording.get("instructions") or {}).get("en")
         if instructions:
             reply["instructions"] = {"en": f"Watch the video together first. {instructions}"}
