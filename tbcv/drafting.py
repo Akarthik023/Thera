@@ -258,8 +258,21 @@ def allowed_numbers(template: dict[str, Any]) -> set[str]:
     return nums
 
 
+# Numbers written as English words ("ten seconds"). "one" and "once" are ordinary words ("one arm", "once ready"),
+# so they count only before a unit.
+_WORD_NUMBERS = {w: str(n) for n, w in enumerate(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+    "eighteen nineteen twenty".split(), start=2)}
+_WORD_NUMBERS |= {w: str(10 * n) for n, w in enumerate(
+    "thirty forty fifty sixty seventy eighty ninety".split(), start=3)}
+_WORD_NUMBERS |= {"hundred": "100", "twice": "2", "thrice": "3", "dozen": "12"}
+_WORD_NUM = re.compile(rf"\b(?:{'|'.join(_WORD_NUMBERS)})\b|\bone(?=[ -](?:second|minute|time|rep|degree|set)s?\b)"
+                       r"|\bonce(?= (?:a|per|every) )", re.IGNORECASE)
+
+
 def _safe(text: str, allowed: set[str]) -> bool:
-    return all(n in allowed for n in _NUM.findall(text))
+    words = [_WORD_NUMBERS.get(w.lower(), "1") for w in _WORD_NUM.findall(text)]
+    return all(n in allowed for n in _NUM.findall(text) + words)
 
 
 def merge_ai_text(template: dict[str, Any], ai: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
