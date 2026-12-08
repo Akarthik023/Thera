@@ -24,6 +24,7 @@ from make_portal import ROOT, build_data, render  # noqa: E402
 sys.path.insert(0, str(ROOT))
 from tbcv.clinic import Clinic, ClinicError  # noqa: E402
 from tbcv.template import ExerciseTemplate  # noqa: E402
+from tbcv.voice import VoiceError, audio_for  # noqa: E402
 
 CLINIC = Clinic(ROOT / "clinic")
 
@@ -141,7 +142,23 @@ class Handler(SimpleHTTPRequestHandler):
                                 version=b.get("version"), overrides=b.get("overrides") or None,
                                 per_week=int(b.get("per_week", 3)), notes=b.get("notes", ""))
 
+    def _voice_preview(self, b: dict):
+        """The audio for one cue sentence, the same file the parent will hear."""
+        text = str(b.get("text", "")).strip()
+        if not text or len(text) > 300:
+            raise ValueError("type a sentence of up to 300 characters")
+        try:
+            path = audio_for(text, "en", ROOT / "clinic" / "voice")
+        except VoiceError as e:
+            raise ValueError(f"no voice: {e}") from e
+        return {"url": "/" + path.relative_to(ROOT).as_posix()}
+
     def do_POST(self):
+        if self.path == "/api/voice-preview":
+            try:
+                return self._json(self._voice_preview(self._body()))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
         if self.path in ("/api/approve", "/api/prescribe"):
             try:
                 b = self._body()

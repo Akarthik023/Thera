@@ -206,6 +206,11 @@
             <h3>Parent instructions</h3>
             <textarea id="instr" rows="3"></textarea>
           </div>
+          <div class="rule">
+            <h3>What the parent will hear</h3>
+            <div id="cueList"></div>
+            <div class="sub" id="cueMsg" style="margin:6px 0 0;font-size:12px"></div>
+          </div>
           <b style="display:block;margin:14px 0 8px">Needs your attention</b>
           <div id="flags"></div>
         </div>
@@ -457,12 +462,53 @@ function renderReview() {
   $("repTarget").oninput = e => T.rep_target = +e.target.value;
   $("sets").oninput = e => T.sets = +e.target.value;
   $("instr").value = T.instructions.en || ""; $("instr").oninput = e => T.instructions.en = e.target.value;
+  renderCues();
   $("flags").innerHTML = T.review_flags.map(f => `<div class="flag ${f.severity === "info" ? "info" : ""}">
     <b style="white-space:nowrap">${nice(f.field.split(".")[0].replace(/\[.*\]/, ""))}</b><span>${f.reason}</span></div>`).join("")
     || `<div class="flag info">Nothing flagged.</div>`;
   $("postures").innerHTML = D.media.postures.map(p => `<figure><img src="${M(p)}" alt="${p}">
     <figcaption>${p.split("posture_").pop().replace(".jpg", "")} posture</figcaption></figure>`).join("");
   setVideo(uploaded && !uploaded.live ? "uploaded" : "review"); drawChart();
+}
+// every sentence the parent can hear: edit it here, listen to it before approving
+const cuePlayer = new Audio();
+function spokenLines() {
+  const lines = T.cues.map(c => ({ label: nice(c.key), text: c.text }));
+  if (T.safety.stop_instruction) lines.push({ label: "pain or upset: stop", text: T.safety.stop_instruction });
+  if (T.safety.pause_instruction) lines.push({ label: "tired: pause", text: T.safety.pause_instruction });
+  return lines;
+}
+function renderCues() {
+  const lines = spokenLines(), box = $("cueList");
+  box.innerHTML = "";
+  $("cueMsg").textContent = D.server ? "" : "Listening works when the portal server is running.";
+  lines.forEach(line => {
+    const row = document.createElement("div"), label = document.createElement("label");
+    const wrap = document.createElement("div"), input = document.createElement("textarea"), btn = document.createElement("button");
+    row.style.marginBottom = "8px"; wrap.style.cssText = "display:flex;gap:6px;align-items:flex-start";
+    input.rows = 2;
+    label.textContent = line.label;
+    input.value = line.text.en || ""; input.maxLength = 300; input.setAttribute("aria-label", line.label);
+    let kept = input.value;
+    input.oninput = () => {
+      input.value = input.value.replace(/\n/g, " ");  // one spoken sentence, no line breaks
+      if (input.value.trim()) line.text.en = kept = input.value;
+    };
+    input.onblur = () => { input.value = kept; };  // a cue cannot be left empty
+    btn.type = "button"; btn.className = "btn ghost"; btn.textContent = "Listen"; btn.style.padding = "6px 12px";
+    btn.disabled = !D.server;
+    btn.onclick = () => listen(input.value);
+    wrap.append(input, btn); row.append(label, wrap); box.append(row);
+  });
+}
+async function listen(text) {
+  $("cueMsg").textContent = "";
+  try {
+    const r = await fetch("/api/voice-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    cuePlayer.src = j.url; await cuePlayer.play();
+  } catch (e) { $("cueMsg").textContent = "Could not play: " + e.message; }
 }
 function setVideo(which) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.vid === which));
