@@ -485,8 +485,8 @@ function renderCues() {
   lines.forEach(line => {
     const row = document.createElement("div"), label = document.createElement("label");
     const wrap = document.createElement("div"), input = document.createElement("textarea"), btn = document.createElement("button");
-    row.style.marginBottom = "8px"; wrap.style.cssText = "display:flex;gap:6px;align-items:flex-start";
-    input.rows = 2;
+    row.style.marginBottom = "8px"; wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start";
+    input.rows = 2; input.style.cssText = "flex:1 1 180px;min-width:0";  // narrow screens: button drops below
     label.textContent = line.label;
     input.value = line.text.en || ""; input.maxLength = 300; input.setAttribute("aria-label", line.label);
     let kept = input.value;
