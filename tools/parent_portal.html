@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheraBuddy · Parent portal</title>
+<style>
+  :root {
+    --ink: #17252F; --muted: #5B6B77; --line: #DCE3E6; --bg: #F6F4EF; --card: #FFFFFF;
+    --brand: #0E5E6F; --brand-soft: #E3F0F1; --accent: #D9622B; --accent-soft: #FBE9DF; --ok: #2E7D4F;
+    --ok-soft: #E4F2E9; --warn: #A15C07; --warn-soft: #FBEFD9; --bad: #B42318; --bad-soft: #FCE7E5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink);
+         background: var(--bg); font-size: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px;
+           background: var(--brand); color: #F4FAFA; }
+  .logo { font-weight: 700; font-size: 20px; }
+  .logo span { font-weight: 400; opacity: .8; margin-left: 10px; font-size: 15px; }
+  .who { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+  .who button { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 99px; padding: 6px 14px;
+                font: inherit; cursor: pointer; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { margin: 0 0 4px; font-size: 28px; } h2 { margin: 0 0 12px; font-size: 20px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .btn { background: var(--brand); color: #fff; border: 0; border-radius: 14px; padding: 13px 24px; font: inherit;
+         font-weight: 600; cursor: pointer; font-size: 16px; }
+  .btn:hover { filter: brightness(1.1); } .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.big { padding: 18px 34px; font-size: 19px; border-radius: 16px; }
+  .btn.accent { background: var(--accent); } .btn.ok { background: var(--ok); }
+  .btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+  .btn.warn { background: var(--warn-soft); color: var(--warn); border: 1.5px solid #E9C88F; }
+  .btn.bad { background: var(--bad); }
+  .btn.on { background: var(--ink); color: #fff; }
+  .hidden { display: none !important; }
+  .spacer { height: 18px; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  select { width: 100%; padding: 11px 12px; border: 1px solid #C9D3D7; border-radius: 12px; font: inherit; background: #fff; }
+  .back { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; padding: 0;
+          margin-bottom: 14px; }
+  /* children */
+  .kids { display: flex; gap: 18px; flex-wrap: wrap; }
+  .kid { width: 240px; text-align: left; cursor: pointer; border: 2px solid var(--line); }
+  .kid:hover { border-color: var(--brand); }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+            display: grid; place-items: center; font-size: 28px; font-weight: 700; margin-bottom: 12px; }
+  /* home */
+  .week { display: flex; gap: 22px; align-items: center; }
+  .ring { width: 104px; height: 104px; flex: none; }
+  .tabs { display: flex; gap: 8px; margin: 24px 0 16px; }
+  .tab { padding: 9px 18px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+         font: inherit; } .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .ex { display: grid; grid-template-columns: 150px 1fr auto; gap: 20px; align-items: center; margin-bottom: 14px; }
+  .ex img { width: 150px; height: 110px; object-fit: cover; border-radius: 12px; background: #DDE5E7; }
+  .ex h3 { margin: 0 0 6px; font-size: 19px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+  .pill.due { background: var(--accent-soft); color: var(--accent); } .pill.done { background: var(--ok-soft); color: var(--ok); }
+  .pill.flag { background: var(--warn-soft); color: var(--warn); }
+  .dots { display: flex; gap: 6px; margin-top: 8px; }
+  .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); display: block; }
+  .dots i.f { background: var(--ok); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .note { background: var(--brand-soft); border-radius: 14px; padding: 14px 16px; font-size: 15px; }
+  .note.safe { background: var(--bad-soft); color: #5F1712; }
+  .note.help { background: #EFE7FA; color: #3F1F6E; }
+  .note b { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
+  video { width: 100%; border-radius: 14px; background: #0B1A20; display: block; }
+  .postures { display: flex; gap: 12px; } .postures figure { margin: 0; flex: 1; }
+  .postures img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  .postures figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; text-transform: capitalize; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fact { background: #F7F9F9; border-radius: 12px; padding: 12px 14px; }
+  .fact .l { font-size: 12px; color: var(--muted); } .fact .v { font-size: 20px; font-weight: 700; color: var(--brand); }
+  ol.tips { margin: 0; padding-left: 20px; line-height: 1.7; }
+  /* session */
+  .stage { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; align-items: start; }
+  .live { position: relative; border-radius: 16px; overflow: hidden; background: #0B1A20; min-height: 300px; }
+  .live img { width: 100%; display: block; height: 58vh; object-fit: contain; }
+  .stage video { max-height: 58vh; object-fit: contain; }
+  .setup { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11,26,32,.55); color: #fff;
+           text-align: center; padding: 20px; }
+  .setup .box { background: rgba(11,26,32,.85); border-radius: 16px; padding: 22px 26px; max-width: 420px; }
+  .setup .bar { height: 10px; background: rgba(255,255,255,.2); border-radius: 99px; overflow: hidden; margin-top: 14px; }
+  .setup .bar div { height: 100%; background: #5BD08A; width: 0; transition: width .2s; }
+  .cue { position: absolute; left: 16px; right: 16px; bottom: 16px; background: rgba(23,37,47,.92); color: #fff;
+         border-radius: 14px; padding: 14px 18px; font-size: 21px; font-weight: 600; text-align: center; }
+  .cue.fix { background: rgba(180,35,24,.93); }
+  .fps { position: absolute; right: 12px; top: 10px; color: #fff; font-size: 12px; opacity: .7; }
+  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .hud .fact .v { font-size: 30px; }
+  .holdbar { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .holdbar div { height: 100%; background: var(--ok); width: 0; transition: width .15s; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding: 7px 14px; border-radius: 99px;
+            background: var(--brand-soft); color: var(--brand); }
+  .status.good { background: var(--ok-soft); color: var(--ok); } .status.wait { background: var(--warn-soft); color: var(--warn); }
+  .status.stop { background: var(--bad-soft); color: var(--bad); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .controls .sep { flex: 1; }
+  .pause { background: var(--warn-soft); border: 1.5px solid #E9C88F; border-radius: 16px; padding: 18px 20px; margin-top: 14px; }
+  .pause.stop { background: var(--bad-soft); border-color: #F1B9B3; }
+  /* result */
+  .hero { text-align: center; padding: 34px 22px; }
+  .stars { font-size: 46px; letter-spacing: 6px; color: #F2B233; }
+  .reps { display: grid; gap: 8px; }
+  .rep { display: grid; grid-template-columns: 34px 110px 1fr; gap: 12px; align-items: center; padding: 10px 14px;
+         border-radius: 12px; background: #F7F9F9; }
+  .rep .m { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .rep .m.y { background: var(--ok); } .rep .m.n { background: #E3A33C; }
+  .hist { width: 100%; border-collapse: collapse; }
+  .hist td, .hist th { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .hist th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  .err { color: var(--bad); margin-top: 10px; }
+  .empty { text-align: center; padding: 40px; color: var(--muted); }
+  @media (max-width: 860px) { .grid2, .stage { grid-template-columns: 1fr; } .ex { grid-template-columns: 1fr; }
+    .ex img { width: 100%; height: 160px; } .facts, .hud { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TheraBuddy<span>Parent portal</span></div>
+  <div class="who"><span id="whoName"></span><button id="switchKid" class="hidden">Switch child</button></div>
+</header>
+<main>
+  <!-- choose child -->
+  <section id="vKids" class="hidden">
+    <h1>Who is exercising today?</h1>
+    <p class="sub">Your therapist has set up these plans.</p>
+    <div class="kids" id="kids"></div>
+  </section>
+
+  <!-- home -->
+  <section id="vHome" class="hidden">
+    <div class="card week">
+      <svg class="ring" viewBox="0 0 100 100" id="ring"></svg>
+      <div>
+        <h1 id="hello"></h1>
+        <div class="muted" id="weekTxt"></div>
+      </div>
+    </div>
+    <div class="tabs"><button class="tab on" data-tab="plan">Today's exercises</button><button class="tab" data-tab="hist">Past sessions</button></div>
+    <div id="planList"></div>
+    <div id="histList" class="hidden card"></div>
+  </section>
+
+  <!-- exercise detail -->
+  <section id="vDetail" class="hidden">
+    <button class="back" data-back="home">&larr; All exercises</button>
+    <h1 id="dName"></h1>
+    <p class="sub" id="dSub"></p>
+    <div class="grid2">
+      <div>
+        <div class="card"><h2>Watch the therapist first</h2><video id="dRef" controls loop muted playsinline></video>
+          <div class="spacer"></div><div class="postures" id="dPost"></div></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="facts" id="dFacts"></div>
+          <div class="spacer"></div>
+          <div class="note" id="dInstr"></div>
+          <div class="spacer"></div>
+          <div class="note hidden" id="dTher"></div>
+          <div class="note help hidden" id="dHelp" style="margin-top:12px"></div>
+          <div class="note safe" id="dSafe" style="margin-top:12px"></div>
+        </div>
+        <div class="spacer"></div>
+        <div class="card">
+          <h2>Before you start</h2>
+          <ol class="tips" id="dTips"></ol>
+          <div class="spacer"></div>
+          <label>Camera</label><select id="source"></select>
+          <div class="spacer"></div>
+          <button class="btn big accent" id="startBtn">Start exercise</button>
+          <div class="err" id="startErr"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- live session -->
+  <section id="vLive" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h1 id="lName" style="margin:0"></h1>
+      <span class="status" id="lStatus">Starting…</span>
+    </div>
+    <div class="stage">
+      <div class="card" style="padding:14px"><div class="muted" style="margin:0 0 8px">Copy the therapist</div>
+        <video id="lRef" autoplay loop muted playsinline></video></div>
+      <div>
+        <div class="live">
+          <img id="stream" alt="Camera with the skeleton">
+          <div class="fps" id="fps"></div>
+          <div class="setup" id="setup"><div class="box"><h2 style="margin:0 0 8px" id="setupTitle">Getting ready…</h2>
+            <div id="setupTxt">Starting the camera and the pose model…</div><div class="bar"><div id="setupBar"></div></div></div></div>
+          <div class="cue hidden" id="cue"></div>
+        </div>
+        <div class="hud">
+          <div class="fact"><div class="l">Reps</div><div class="v" id="hReps">0 / 0</div><div class="l" id="hSet"></div></div>
+          <div class="fact"><div class="l" id="hFeat">Angle</div><div class="v" id="hVal">–</div><div class="l" id="hTgt"></div></div>
+          <div class="fact"><div class="l">Hold</div><div class="v" id="hHold">–</div><div class="holdbar"><div id="hHoldBar"></div></div></div>
+        </div>
+        <div class="pause hidden" id="pauseBox"></div>
+        <div class="controls">
+          <button class="btn ghost" id="cHelp" title="Tell the app you are holding or guiding your child">I'm helping</button>
+          <button class="btn ghost" id="cCue" title="The last tip did not fit what happened">That tip was wrong</button>
+          <span class="sep"></span>
+          <button class="btn warn" data-safety="fatigue">Tired</button>
+          <button class="btn warn" data-safety="pain">Pain</button>
+          <button class="btn warn" data-safety="distress">Upset</button>
+          <button class="btn bad" id="cStop">Stop</button>
+        </div>
+        <div class="muted" style="margin-top:10px">The camera picture stays on this computer and is not saved. Only the rep results go to your therapist.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- result -->
+  <section id="vResult" class="hidden">
+    <div class="card hero">
+      <div class="stars" id="rStars"></div>
+      <h1 id="rTitle"></h1>
+      <p class="sub" id="rHead" style="font-size:18px;margin:8px 0 0"></p>
+    </div>
+    <div class="spacer"></div>
+    <div class="grid2">
+      <div class="card"><h2>Rep by rep</h2><div class="reps" id="rReps"></div></div>
+      <div class="card">
+        <h2>For your therapist</h2>
+        <div id="rSaved"></div>
+        <div class="spacer"></div>
+        <div class="row"><button class="btn" id="rAgain">Do it again</button><button class="btn ghost" data-back="home">Back to exercises</button></div>
+      </div>
+    </div>
+  </section>
+  <div class="err" id="fatal"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (url, body) => {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || "request failed"); return j;
+};
+let child = new URLSearchParams(location.search).get("child"), kids = [], plan = [], cur = null, poll = null, helping = false;
+
+function show(v) {
+  ["vKids", "vHome", "vDetail", "vLive", "vResult"].forEach(x => $(x).classList.toggle("hidden", x !== v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => openHome());
+$("switchKid").onclick = () => { child = null; history.replaceState(null, "", "/"); openKids(); };
+
+async function openKids() {
+  kids = await api("/api/children");
+  $("whoName").textContent = ""; $("switchKid").classList.add("hidden");
+  if (kids.length === 1 && !child) { child = kids[0].id; return openHome(); }
+  $("kids").innerHTML = kids.length ? kids.map(k => `<div class="card kid" data-kid="${esc(k.id)}">
+      <div class="avatar">${esc(k.name[0])}</div><h2 style="margin:0 0 4px">${esc(k.name)}</h2>
+      <div class="muted">${k.exercises} exercise${k.exercises === 1 ? "" : "s"} · ${k.due ? `<span class="pill due">${k.due} to do this week</span>` : `<span class="pill done">all done this week</span>`}</div></div>`).join("")
+    : `<div class="card empty">No plans yet. Your therapist will add exercises after your visit.</div>`;
+  document.querySelectorAll("[data-kid]").forEach(el => el.onclick = () => { child = el.dataset.kid; openHome(); });
+  show("vKids");
+}
+
+function ring(done, total) {
+  const f = total ? Math.min(1, done / total) : 0, r = 42, c = 2 * Math.PI * r;
+  $("ring").innerHTML = `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#E6ECEC" stroke-width="10"/>
+    <circle cx="50" cy="50" r="${r}" fill="none" stroke="#2E7D4F" stroke-width="10" stroke-linecap="round"
+      stroke-dasharray="${c * f} ${c}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="49" text-anchor="middle" font-size="22" font-weight="700" fill="#17252F">${done}/${total}</text>
+    <text x="50" y="66" text-anchor="middle" font-size="10" fill="#5B6B77">this week</text>`;
+}
+
+async function openHome() {
+  if (!kids.length) kids = await api("/api/children");
+  history.replaceState(null, "", "/?child=" + encodeURIComponent(child));
+  const k = kids.find(x => x.id === child) || { name: child };
+  $("whoName").textContent = k.name; $("switchKid").classList.toggle("hidden", kids.length < 2);
+  plan = await api("/api/plan/" + child);
+  const done = plan.reduce((s, p) => s + Math.min(p.done_this_week, p.per_week), 0), total = plan.reduce((s, p) => s + p.per_week, 0);
+  ring(done, total);
+  $("hello").textContent = `Hi! Ready for ${k.name}'s exercises?`;
+  const left = plan.filter(p => p.due).length;
+  $("weekTxt").textContent = !plan.length ? "No exercises prescribed yet." : left ? `${left} exercise${left > 1 ? "s" : ""} still to do this week. Short and steady is best.` : "Everything is done for this week. Great work!";
+  $("planList").innerHTML = plan.length ? plan.map((p, i) => `<div class="card ex">
+      <img src="${esc(p.postures[p.postures.length - 1] || p.postures[0] || "")}" alt="">
+      <div><h3>${esc(p.name)} ${p.due ? `<span class="pill due">To do</span>` : `<span class="pill done">Done this week</span>`}</h3>
+        <div class="muted">${p.reps} reps × ${p.sets} set${p.sets > 1 ? "s" : ""}${p.hold ? ` · hold ${p.hold}s` : ""} · ${p.per_week}× a week · from ${esc(p.prescribed_by || p.approved_by)}</div>
+        ${p.notes ? `<div class="muted" style="margin-top:6px">“${esc(p.notes)}”</div>` : ""}
+        <div class="dots">${Array.from({ length: p.per_week }, (_, j) => `<i class="${j < p.done_this_week ? "f" : ""}"></i>`).join("")}</div></div>
+      <button class="btn ${p.due ? "accent" : "ghost"}" data-ex="${i}">${p.due ? "Start" : "Do again"}</button></div>`).join("")
+    : `<div class="card empty">No exercises yet. Your therapist will add them after your visit.</div>`;
+  document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => openDetail(plan[+b.dataset.ex]));
+  loadHistory();
+  setTab("plan");
+  show("vHome");
+}
+function setTab(t) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $("planList").classList.toggle("hidden", t !== "plan"); $("histList").classList.toggle("hidden", t !== "hist");
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+async function loadHistory() {
+  const h = await api("/api/history/" + child);
+  $("histList").innerHTML = h.sessions.length ? `<table class="hist"><tr><th>When</th><th>Exercise</th><th>Reps done right</th><th>Result</th></tr>
+    ${h.sessions.map(s => `<tr><td>${new Date(s.started_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+      <td><b>${esc(s.exercise)}</b>${s.source === "video" ? ` <span class="muted">(test video)</span>` : ""}</td>
+      <td>${s.correct} of ${s.attempted}${s.target ? ` <span class="muted">(${s.target} planned)</span>` : ""}</td>
+      <td>${s.safety.length ? `<span class="pill flag">${esc(s.safety.map(x => x.kind || x).join(", "))}</span> ` : ""}${s.completed ? `<span class="pill done">Finished</span>` : `<span class="pill due">Stopped early</span>`}</td></tr>`).join("")}</table>`
+    : `<div class="empty">No sessions yet.</div>`;
+}
+
+let sourcesLoaded = false;
+async function openDetail(p) {
+  cur = p;
+  $("dName").textContent = p.name;
+  $("dSub").textContent = `Approved by ${p.approved_by}${p.prescribed_by && p.prescribed_by !== p.approved_by ? `, prescribed by ${p.prescribed_by}` : ""} · version ${p.version}`;
+  $("dRef").src = p.reference || ""; $("dRef").play().catch(() => {});
+  const cap = ["starting position", "target position"];
+  $("dPost").innerHTML = p.postures.map((u, i) => `<figure><img src="${esc(u)}" alt=""><figcaption>${cap[i] || ""}</figcaption></figure>`).join("");
+  $("dFacts").innerHTML = [
+    ["Reps", `${p.reps} × ${p.sets}`], ["Aim for", p.target != null ? `${Math.round(p.target)}°` : "–"],
+    ["Hold", p.hold ? `${p.hold}s` : "no hold"]].map(f => `<div class="fact"><div class="l">${f[0]}</div><div class="v">${f[1]}</div></div>`).join("");
+  $("dInstr").innerHTML = `<b>How to do it</b>${esc(p.instructions || "Copy the therapist's movement in the video.")}`;
+  $("dTher").classList.toggle("hidden", !p.notes); $("dTher").innerHTML = `<b>Note from your therapist</b>${esc(p.notes)}`;
+  const helpOn = p.help_level && p.help_level !== "none";
+  $("dHelp").classList.toggle("hidden", !helpOn);
+  $("dHelp").innerHTML = `<b>Your help: ${esc(p.help_level)}</b>${esc((p.help_notes || "Stay close and support your child as the therapist showed you").replace(/[.!]?\s*$/, "."))} Press “I'm helping” while you hold your child.`;
+  $("dSafe").innerHTML = `<b>Safety</b>${esc(p.safety ? p.safety + " " : "")}If your child has pain or gets upset: ${esc(p.stop_instruction.replace(/^./, c => c.toLowerCase()))} Press <i>Pain</i> or <i>Upset</i> any time and the session stops.`;
+  $("dTips").innerHTML = [
+    `Put the phone or laptop on a steady surface, ${esc(p.camera)} to your child (${esc(p.framing)} in view).`,
+    "Good light in front of your child, not behind. Clear the space.",
+    "Only your child in the picture if you can. If you need to help, that's fine: press “I'm helping”.",
+    "The exercise starts by itself once the whole body has been visible for a moment."].map(t => `<li>${t}</li>`).join("");
+  if (!sourcesLoaded) {
+    const src = await api("/api/sources");
+    $("source").innerHTML = src.map(s => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
+    sourcesLoaded = true;
+  }
+  $("startErr").textContent = "";
+  show("vDetail");
+}
+
+$("startBtn").onclick = startSession;
+$("rAgain").onclick = () => openDetail(cur);
+async function startSession() {
+  $("startBtn").disabled = true; $("startErr").textContent = "";
+  try { await api("/api/session/start", { child, exercise: cur.exercise_id, source: $("source").value }); }
+  catch (e) { $("startErr").textContent = e.message; $("startBtn").disabled = false; return; }
+  $("startBtn").disabled = false;
+  helping = false; $("cHelp").classList.remove("on");
+  $("lName").textContent = cur.name; $("lRef").src = cur.reference || ""; $("lRef").play().catch(() => {});
+  $("hFeat").textContent = cur.feature; $("hTgt").textContent = cur.target != null ? `aim ${Math.round(cur.target)}° ± ${Math.round(cur.tolerance)}°` : "";
+  $("setup").classList.remove("hidden"); $("setupTitle").textContent = "Getting ready…";
+  $("setupTxt").textContent = "Starting the camera and the pose model…"; $("setupBar").style.width = "0";
+  $("cue").classList.add("hidden"); $("pauseBox").classList.add("hidden");
+  $("stream").src = "/stream.mjpg?t=" + Date.now();
+  show("vLive");
+  clearInterval(poll); poll = setInterval(tick, 200);
+}
+
+const STATUS = { tracking: ["Following", ""], uncertain: ["Can't see clearly", "wait"], resting: ["Rest", ""],
+  paused_safety: ["Paused", "wait"], stopped: ["Stopped", "stop"], complete: ["All done!", "good"] };
+async function tick() {
+  let s; try { s = await api("/api/session"); } catch { return; }
+  if (s.phase === "error") { clearInterval(poll); $("setup").classList.remove("hidden"); $("setupTitle").textContent = "Something went wrong";
+    $("setupTxt").textContent = s.message; $("lStatus").textContent = "Error"; $("lStatus").className = "status stop"; return; }
+  if (s.phase === "done") { clearInterval(poll); return showResult(s.result); }
+  $("fps").textContent = s.fps ? s.fps + " fps" : "";
+  if (s.phase === "loading") return;
+  if (s.phase === "setup") {
+    $("setup").classList.remove("hidden"); $("lStatus").textContent = "Camera check"; $("lStatus").className = "status wait";
+    const m = s.missing || [];
+    if (m[0] === "no person found") { $("setupTitle").textContent = "Where's your child?"; $("setupTxt").textContent = "Place the camera so your child is in the middle of the picture."; }
+    else if (m.length) { $("setupTitle").textContent = "Step back a little"; $("setupTxt").textContent = "The whole body needs to be in view. Not visible: " + m.slice(0, 4).join(", "); }
+    else { $("setupTitle").textContent = "Great, hold still…"; $("setupTxt").textContent = "Starting in a moment."; }
+    $("setupBar").style.width = Math.round((s.progress || 0) * 100) + "%";
+    return;
+  }
+  $("setup").classList.add("hidden");
+  const st = STATUS[s.status] || [s.status, ""];
+  const good = s.step === "at target" || s.step === "holding";
+  $("lStatus").textContent = s.status === "tracking" ? (good ? "Good, at the target!" : "Following · " + s.step) : st[0];
+  $("lStatus").className = "status " + (s.status === "tracking" && good ? "good" : st[1]);
+  $("hReps").textContent = `${s.reps} / ${s.rep_target}`; $("hSet").textContent = s.sets > 1 ? `set ${s.set} of ${s.sets}` : "";
+  $("hVal").textContent = s.value == null ? "–" : s.value + "°";
+  $("hHold").textContent = s.hold_target_ms ? (s.hold_ms / 1000).toFixed(1) + "s" : "–";
+  $("hHoldBar").style.width = s.hold_target_ms ? Math.min(100, 100 * s.hold_ms / s.hold_target_ms) + "%" : "0";
+  $("cue").classList.toggle("hidden", !s.cue); $("cue").textContent = s.cue || ""; $("cue").classList.toggle("fix", !!s.correcting);
+  helping = s.helping; $("cHelp").classList.toggle("on", helping);
+  $("cHelp").textContent = helping ? "Helping ✓" : s.auto_helping ? "Helping (seen)" : "I'm helping";
+  const paused = s.status === "paused_safety";
+  $("pauseBox").classList.toggle("hidden", !paused);
+  if (paused && !$("pauseBox").dataset.on) {
+    $("pauseBox").innerHTML = `<b>${esc(cur.pause_instruction || "Take a rest.")}</b><div class="spacer"></div><button class="btn ok" id="cResume">We're ready, continue</button>`;
+    $("cResume").onclick = () => control("resume");
+  }
+  $("pauseBox").dataset.on = paused ? "1" : "";
+}
+async function control(action) { try { await api("/api/session/control", { action }); } catch {} }
+$("cHelp").onclick = () => control("help");
+$("cCue").onclick = async () => { await control("cue_wrong"); $("cCue").textContent = "Thanks, noted"; setTimeout(() => $("cCue").textContent = "That tip was wrong", 1500); };
+$("cStop").onclick = () => control("stop");
+document.querySelectorAll("[data-safety]").forEach(b => b.onclick = () => control(b.dataset.safety));
+
+function showResult(r) {
+  $("stream").src = ""; $("lRef").pause();
+  const a = r.assessment, acc = a.reps_attempted ? a.reps_correct / a.reps_attempted : 0;
+  const stars = !a.reps_attempted ? 0 : acc >= 0.8 && a.completed ? 3 : acc >= 0.5 ? 2 : 1;
+  const stopped = r.safety.filter(x => x.action === "stop").map(x => x.kind).join(", ");
+  $("rStars").textContent = stopped ? "" : "★".repeat(stars) + "☆".repeat(3 - stars);
+  $("rTitle").textContent = stopped ? "Session stopped" : a.completed ? "Well done!" : r.setup_passed ? "Session ended" : "The camera couldn't see clearly";
+  $("rHead").textContent = !r.setup_passed ? "The exercise never started. Check that the whole body is in view and try again." : r.headline;
+  $("rReps").innerHTML = a.reps.length ? a.reps.map(x => `<div class="rep"><div class="m ${x.correct ? "y" : "n"}">${x.correct ? "✓" : "!"}</div>
+      <div><b>Rep ${x.rep}</b>${a.reps.some(y => y.set > 1) ? ` <span class="muted">set ${x.set}</span>` : ""}</div>
+      <div class="muted">${x.correct ? (x.peak_value ? `reached ${Math.round(x.peak_value)}°` : "done right") : esc(x.details.join("; ") || "not quite")}${x.assisted ? " · with help" : ""}</div></div>`).join("")
+    : `<div class="empty">No reps were counted.</div>`;
+  $("rSaved").innerHTML = r.saved
+    ? `<div class="note" style="background:var(--ok-soft)"><b style="color:var(--ok)">✓ Sent to your therapist</b>The rep results were saved. No video was kept.</div>
+       ${stopped ? `<div class="note safe" style="margin-top:12px"><b>You reported: ${esc(stopped)}</b>${esc(cur.stop_instruction)}</div>` : ""}
+       ${a.flag_for_therapist ? `<div class="note help" style="margin-top:12px"><b>Your therapist will take a look</b>${esc(a.flags.join("; "))}</div>` : ""}`
+    : `<div class="note">Nothing was saved because the exercise did not start.</div>`;
+  show("vResult");
+}
+
+(async () => {
+  try {
+    const s = await api("/api/session");
+    if (child) await openHome(); else await openKids();
+    if (s.phase === "done" && s.result) { /* a finished session from before a reload: just show home */ }
+  } catch (e) { $("fatal").textContent = "Could not reach the parent portal server: " + e.message; }
+})();
+</script>
+</body>
+</html>

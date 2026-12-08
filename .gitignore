@@ -1,0 +1,17 @@
+# generated outputs and local data
+runs/
+uploads/
+portal/
+clinic/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# large downloads (see README for how to get them)
+models/
+samples/
+dataset/*.mp4
+
+# personal recordings
+*.mp4
+*.mov

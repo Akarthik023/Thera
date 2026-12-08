@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheraBuddy · Therapist portal</title>
+<style>
+  :root {
+    --ink: #17252F; --muted: #5B6B77; --line: #DCE3E6; --bg: #F4F6F5; --card: #FBFCFB;
+    --brand: #0E5E6F; --brand-soft: #E3F0F1; --accent: #D9622B; --ok: #2E7D4F; --ok-soft: #E4F2E9;
+    --warn: #A15C07; --warn-soft: #FBEFD9; --bad: #B42318; --bad-soft: #FCE7E5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink);
+         background: var(--bg); font-size: 15px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px;
+           background: var(--brand); color: #F4FAFA; }
+  .logo { font-weight: 700; font-size: 20px; letter-spacing: .2px; }
+  .logo span { font-weight: 400; opacity: .8; margin-left: 10px; font-size: 15px; }
+  .who { font-size: 14px; opacity: .9; }
+  .wrap { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 56px); }
+  nav { background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px; }
+  nav h4 { margin: 0 10px 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .step { display: flex; gap: 12px; align-items: center; padding: 11px 10px; border-radius: 10px; cursor: pointer;
+          color: var(--muted); margin-bottom: 4px; border: 0; background: none; width: 100%; text-align: left;
+          font: inherit; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px;
+             font-weight: 600; background: var(--line); color: var(--muted); flex: none; }
+  .step.active { background: var(--brand-soft); color: var(--ink); font-weight: 600; }
+  .step.active .n { background: var(--brand); color: #fff; }
+  .step.done .n { background: var(--ok); color: #fff; }
+  .step:disabled { cursor: default; opacity: .55; }
+  main { padding: 28px 36px 60px; max-width: 1280px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .btn { background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 11px 20px; font: inherit;
+         font-weight: 600; cursor: pointer; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  .btn.accent { background: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .drop { border: 2px dashed #9DB8BE; border-radius: 14px; padding: 34px; text-align: center; background: #F7FAFA; }
+  .file { display: flex; align-items: center; gap: 16px; text-align: left; margin-top: 18px; padding: 14px 16px;
+          border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .file .ic { width: 44px; height: 44px; border-radius: 10px; background: var(--brand-soft); display: grid;
+              place-items: center; color: var(--brand); font-weight: 700; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 14px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 600; }
+  .stages { list-style: none; padding: 0; margin: 0; }
+  .stages li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 13px 4px;
+               border-bottom: 1px solid var(--line); }
+  .stages li:last-child { border-bottom: 0; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center;
+         font-size: 13px; color: #fff; }
+  .stages li.run .dot { border-color: var(--brand); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .stages li.ok .dot { background: var(--ok); border-color: var(--ok); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tech { font-size: 12px; color: var(--brand); background: var(--brand-soft); padding: 3px 9px; border-radius: 99px;
+          white-space: nowrap; }
+  .stages .what { font-weight: 600; } .stages .detail { color: var(--muted); font-size: 13px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 16px 0 6px; }
+  .bar > div { height: 100%; width: 0; background: var(--brand); transition: width .4s; }
+  .people { display: flex; gap: 18px; flex-wrap: wrap; }
+  .person { width: 230px; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer;
+            background: var(--card); transition: border-color .15s; }
+  .person img { width: 100%; height: 250px; object-fit: cover; display: block; background: #DDE5E7; }
+  .person .meta { padding: 12px; font-size: 13px; color: var(--muted); }
+  .person .meta b { color: var(--ink); font-size: 15px; display: block; margin-bottom: 4px; }
+  .person.sel { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .note { font-size: 13px; color: var(--muted); background: #EEF3F4; border-radius: 10px; padding: 10px 14px; }
+  video { width: 100%; border-radius: 12px; background: #0B1A20; display: block; max-height: 560px; }
+  .rule { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #fff; }
+  .rule h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #C9D3D7; border-radius: 8px; font: inherit;
+                            background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
+  .src { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .src.measured { background: var(--brand-soft); color: var(--brand); }
+  .src.default { background: #EEE; color: #555; }
+  .src.therapist { background: var(--ok-soft); color: var(--ok); }
+  .src.child_specific { background: #EFE7FA; color: #5B2C9B; }
+  .flag { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: #5E3A06;
+          font-size: 13px; margin-bottom: 8px; }
+  .flag.info { background: #EEF3F4; color: var(--muted); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 13px; padding: 5px 12px; border-radius: 99px; background: #EEF3F4; }
+  .chip b { color: var(--brand); }
+  .postures { display: flex; gap: 12px; }
+  .postures figure { margin: 0; flex: 1; } .postures img { width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .postures figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: capitalize; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab { padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+         font: inherit; font-size: 13px; }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .ok-box { background: var(--ok-soft); border: 1px solid #B9DEC7; border-radius: 14px; padding: 18px 20px; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 8px; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; word-break: break-all; }
+  .cli { margin-top: 18px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--muted);
+         background: #EDF1F2; padding: 8px 12px; border-radius: 8px; }
+  .cli::before { content: "Same step on the command line:  "; font-family: "Segoe UI", sans-serif; }
+  .hidden { display: none !important; }
+  .spacer { height: 16px; }
+  .big { font-size: 34px; font-weight: 700; color: var(--brand); }
+  .stat { padding: 14px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--line); min-width: 150px; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+  table.sum { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.sum td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  table.sum td:first-child { color: var(--muted); width: 45%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TheraBuddy <span>Therapist portal · POC</span></div>
+  <div class="who">Demo Clinic · Therapist view</div>
+</header>
+<div class="wrap">
+  <nav>
+    <h4>New exercise</h4>
+    <button class="step" data-go="0"><span class="n">1</span>Upload video</button>
+    <button class="step" data-go="1"><span class="n">2</span>Video analyser</button>
+    <button class="step" data-go="2"><span class="n">3</span>Review draft</button>
+    <button class="step" data-go="3"><span class="n">4</span>Approve</button>
+    <button class="step" data-go="4"><span class="n">5</span>Prescribe to child</button>
+  </nav>
+  <main>
+    <!-- 1 upload -->
+    <section data-step="0">
+      <h1>Upload a demonstration video</h1>
+      <p class="sub">Record yourself doing the exercise slowly, whole body in view. The video stays in the clinic.</p>
+      <div class="drop" id="drop">
+        <div style="font-size:17px;font-weight:600">Drop a video here or choose a file</div>
+        <input type="file" id="pick" accept="video/*" hidden>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="pickBtn">Choose a different video</button>
+        <div class="sub" style="margin:6px 0 0">MP4 / MOV · one person in frame for the one-step flow</div>
+        <div class="file" id="fileCard"></div>
+      </div>
+      <div class="spacer"></div>
+      <div style="max-width:420px">
+        <label>Exercise name (optional, helps choose the joint to measure)</label>
+        <input id="hint" placeholder="e.g. squat, arm raise, bicep curl, knee extension" list="hintList">
+        <datalist id="hintList"><option value="arm raise"><option value="squat"><option value="lunge">
+          <option value="bicep curl"><option value="sit to stand"><option value="knee extension"><option value="jumping jacks"></datalist>
+      </div>
+      <div class="spacer"></div>
+      <div class="row">
+        <button class="btn" id="startBtn">Start video analysis</button>
+        <span class="sub" style="margin:0">Runs pose estimation, tracking and measurement</span>
+      </div>
+      <div class="cli">python -m tbcv.therapist analyze samples/therapist_demo.mp4 --out runs/meeting</div>
+    </section>
+
+    <!-- 2 processing -->
+    <section data-step="1" class="hidden">
+      <h1>Video analyser</h1>
+      <p class="sub">Each stage runs locally on the clinic machine. No AWS, no cloud upload.</p>
+      <div class="card">
+        <ul class="stages" id="stages"></ul>
+        <div class="bar"><div id="bar"></div></div>
+        <div class="sub" id="barTxt" style="margin:0;font-size:13px"></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="toPerson" disabled>Review the draft</button>
+    </section>
+
+    <!-- 4 review -->
+    <section data-step="2" class="hidden">
+      <h1 id="exName">Review the AI draft</h1>
+      <p class="sub">Every number is measured from the video or marked as a default. Edit anything before approving.</p>
+      <div class="chips" id="chips"></div>
+      <div class="spacer"></div>
+      <div class="grid2">
+        <div>
+          <div class="tabs">
+            <button class="tab on" data-vid="review">Measurement review</button>
+            <button class="tab" data-vid="reference">Reference clip (parent sees)</button>
+            <button class="tab hidden" data-vid="uploaded" id="upTab">Uploaded video</button>
+          </div>
+          <video id="vid" controls muted playsinline></video>
+          <div class="spacer"></div>
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <b id="chartTitle">Angle over time</b>
+              <span class="sub" style="margin:0;font-size:12px">shaded = target band · dots = reps found</span>
+            </div>
+            <svg id="chart" viewBox="0 0 640 220" width="100%" height="220" aria-label="Angle trace"></svg>
+          </div>
+          <div class="spacer"></div>
+          <div class="postures" id="postures"></div>
+        </div>
+        <div>
+          <div id="rules"></div>
+          <div class="rule">
+            <h3>Repetitions</h3>
+            <div class="fields">
+              <div><label>Reps per set</label><input type="number" id="repTarget" min="1" max="100"></div>
+              <div><label>Sets</label><input type="number" id="sets" min="1" max="10"></div>
+            </div>
+          </div>
+          <div class="rule">
+            <h3>Parent instructions</h3>
+            <textarea id="instr" rows="3"></textarea>
+          </div>
+          <b style="display:block;margin:14px 0 8px">Needs your attention</b>
+          <div id="flags"></div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="row"><button class="btn" id="toApprove">Continue to approval</button></div>
+    </section>
+
+    <!-- 5 approve -->
+    <section data-step="3" class="hidden">
+      <h1>Approve this exercise</h1>
+      <p class="sub">Only an approved version can be prescribed. Approval is recorded with your name, the time and the reason, and becomes a new version.</p>
+      <div class="grid2">
+        <div class="card">
+          <table class="sum" id="approveSummary"></table>
+        </div>
+        <div class="card">
+          <label>Exercise ID</label><input id="exId">
+          <div class="spacer"></div>
+          <label>Approved by</label><input id="approver" value="Dr. Priya">
+          <div class="spacer"></div>
+          <label>Change reason</label><input id="reason" value="Reviewed demo, values checked">
+          <div class="err" id="approveErr"></div>
+          <div class="spacer"></div>
+          <button class="btn accent" id="approveBtn">Approve version</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="ok-box hidden" id="approved"></div>
+      <div class="cli" id="approveCli"></div>
+    </section>
+
+    <!-- 6 prescribe -->
+    <section data-step="4" class="hidden">
+      <h1>Prescribe to a child</h1>
+      <p class="sub">Children with neuromuscular conditions get their own targets. These live in the prescription; the approved exercise is never changed.</p>
+      <div class="grid2">
+        <div class="card">
+          <div class="fields">
+            <div><label>Child</label><select id="child"><option value="aarav">Aarav (demo)</option><option value="diya">Diya (demo)</option></select></div>
+            <div><label>Sessions per week</label><input type="number" id="perWeek" value="4" min="1" max="21"></div>
+            <div><label>Child's target angle</label><input type="number" id="cTarget"></div>
+            <div><label>Tolerance (±)</label><input type="number" id="cTol"></div>
+            <div><label>Reps per set</label><input type="number" id="cReps"></div>
+            <div><label>Sets</label><input type="number" id="cSets"></div>
+            <div><label>Help level</label><select id="cAssist"><option value="none">None</option><option value="light">Light</option><option value="moderate" selected>Moderate</option><option value="full">Full</option></select></div>
+            <div><label>Hold at top (s)</label><input type="number" id="cHold" step="0.5" min="0"></div>
+          </div>
+          <div class="spacer"></div>
+          <label>Note for the parent</label><input id="cNote" value="Support the elbow, slow is fine">
+          <div class="err" id="rxErr"></div>
+          <div class="spacer"></div>
+          <button class="btn accent" id="rxBtn">Save prescription</button>
+        </div>
+        <div class="card">
+          <b>What the parent app will check</b>
+          <div class="spacer"></div>
+          <svg id="gauge" viewBox="0 0 320 180" width="100%" height="200" aria-label="Target band"></svg>
+          <div class="sub" id="gaugeTxt" style="margin:6px 0 0"></div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="ok-box hidden" id="rxDone"></div>
+      <div class="cli" id="rxCli"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+let D = /*__DATA__*/null;
+let T, EX, R, main;
+function setData(nd) {
+  D = nd; T = D.template; EX = D.exercise; R = D.run;
+  main = T.rules.find(r => r.type === "rep_rom" || r.type === "hold");
+}
+setData(D);
+const nice = s => (s || "").replaceAll("_", " ");
+const M = p => (D.inline && D.inline[p]) || `${R}/${p}`;
+const $ = id => document.getElementById(id);
+let step = 0, maxStep = 0, approved = null;
+
+function go(n) {
+  if (n > maxStep) return;
+  step = n;
+  document.querySelectorAll("[data-step]").forEach(s => s.classList.toggle("hidden", +s.dataset.step !== n));
+  document.querySelectorAll(".step").forEach(b => {
+    const i = +b.dataset.go;
+    b.classList.toggle("active", i === n); b.classList.toggle("done", i < maxStep && i !== n);
+    b.disabled = i > maxStep;
+    b.querySelector(".n").textContent = (i < maxStep && i !== n) ? "✓" : i + 1;
+  });
+  window.scrollTo(0, 0);
+}
+function unlock(n) { maxStep = Math.max(maxStep, n); go(n); }
+document.querySelectorAll(".step").forEach(b => b.onclick = () => go(+b.dataset.go));
+
+// 1 upload
+const v = D.video;
+$("fileCard").innerHTML = `<div class="ic">MP4</div><div style="flex:1"><b>${v.source.split(/[\\/]/).pop()}</b>
+  <div class="sub" style="margin:2px 0 0;font-size:13px">${v.duration_s}s · ${v.width}×${v.height} · ${v.fps} fps</div></div>
+  <span class="tech">ready</span>`;
+$("startBtn").onclick = () => { unlock(1); runStages(); };
+let uploaded = null;
+function showFile(name, dur, w, h, tag) {
+  $("fileCard").innerHTML = `<div class="ic">${(name.split(".").pop() || "mp4").toUpperCase().slice(0, 4)}</div>
+    <div style="flex:1"><b>${name}</b><div class="sub" style="margin:2px 0 0;font-size:13px">${dur}s · ${w}×${h}</div></div>
+    <span class="tech">${tag}</span>`;
+}
+function useFile(f) {
+  if (!f || !f.type.startsWith("video")) return;
+  const url = URL.createObjectURL(f), probe = document.createElement("video");
+  probe.preload = "metadata"; probe.src = url;
+  probe.onloadedmetadata = () => {
+    uploaded = { name: f.name, url, file: f, duration: probe.duration, live: false };
+    showFile(f.name, probe.duration.toFixed(1), probe.videoWidth, probe.videoHeight, "ready");
+    $("upTab").classList.remove("hidden");
+    maxStep = 0; go(0);
+  };
+  probe.onerror = () => showFile(f.name, "?", "?", "?", "cannot play this format");
+}
+$("pickBtn").onclick = () => $("pick").click();
+$("pick").onchange = e => useFile(e.target.files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").style.borderColor = "#0E5E6F"; };
+$("drop").ondragleave = () => $("drop").style.borderColor = "";
+$("drop").ondrop = e => { e.preventDefault(); $("drop").style.borderColor = ""; useFile(e.dataTransfer.files[0]); };
+
+// 2 processing
+const stageList = () => { const v = D.video, nPeople = D.people.length; return [
+  ["Normalise video", `H.264, ${v.height}p, ${v.fps} fps`, "FFmpeg"],
+  ["Pose estimation", `${v.sample_fps} fps sampling, 13 body joints per person`, "RTMO · ONNX Runtime"],
+  ["Track people", `${nPeople} person${nPeople > 1 ? "s" : ""} tracked, ${Math.round(D.people[0].coverage * 100)}% of the video`, "ByteTrack-style"],
+  ["Clean keypoints", "fill short gaps, smooth jitter", "Savitzky–Golay · SciPy"],
+  ["Measure movement", "joint angles, trunk lean, shoulder tilt", "NumPy geometry"],
+  ["Find reps & holds", `${EX.reps_found} reps found in ${EX.t_start}–${EX.t_end}s`, "peak detection"],
+  ["Draft template", `${T.rules.length} rules, ${T.review_flags.length} items to review`, "schema v" + T.schema_version],
+]; };
+function runStages() {
+  if (D.server && uploaded && !uploaded.live) return runLive();
+  const stages = stageList(), ul = $("stages");
+  ul.innerHTML = stages.map(s => `<li><span class="dot"></span><div><div class="what">${s[0]}</div>
+    <div class="detail">${s[1]}</div></div><span class="tech">${s[2]}</span></li>`).join("");
+  const lis = [...ul.children];
+  let i = 0;
+  const tick = () => {
+    lis.forEach((li, k) => { li.className = k < i ? "ok" : k === i ? "run" : ""; if (k < i) li.querySelector(".dot").textContent = "✓"; });
+    $("bar").style.width = (i / lis.length * 100) + "%";
+    $("barTxt").textContent = i < lis.length ? `Stage ${i + 1} of ${lis.length}…` :
+      `Done · pose model ${D.pose_model} · ` + (uploaded && uploaded.live ? `analysed ${uploaded.name} in ${uploaded.secs}s` : "results from the processed run");
+    if (i < lis.length) { i++; setTimeout(tick, 650); } else $("toPerson").disabled = false;
+  };
+  tick();
+}
+$("toPerson").onclick = () => { unlock(2); renderReview(); };
+
+// live analysis of an uploaded video (only when the page is served by tools/portal_server.py)
+const LIVE_STAGES = [["Upload video", "sending to the clinic machine", "local"], ["Normalise video", "re-encode, resize", "FFmpeg"],
+  ["Pose estimation", "13 body joints per person, every sampled frame", "RTMO · ONNX Runtime"],
+  ["Track people", "follow the same person through the video", "ByteTrack-style"],
+  ["Clean keypoints", "fill short gaps, smooth jitter", "Savitzky–Golay · SciPy"],
+  ["Measure movement", "joint angles, trunk lean, shoulder tilt", "NumPy geometry"],
+  ["Find reps & draft template", "segment reps, measure targets, write review video", "peak detection"]];
+const LIVE_AT = [0, .02, .06, .72, .76, .8, .86];  // rough share of total time when each stage starts
+async function runLive() {
+  const ul = $("stages"); $("toPerson").disabled = true;
+  ul.innerHTML = LIVE_STAGES.map(s => `<li><span class="dot"></span><div><div class="what">${s[0]}</div>
+    <div class="detail">${s[1]}</div></div><span class="tech">${s[2]}</span></li>`).join("") +
+    `<li style="display:block"><pre id="liveLog" class="mono" style="margin:0;white-space:pre-wrap;max-height:170px;overflow:auto;background:#EDF1F2;padding:10px;border-radius:8px"></pre></li>`;
+  const lis = [...ul.children].slice(0, LIVE_STAGES.length);
+  const mark = (i, done) => lis.forEach((li, k) => { li.className = done || k < i ? "ok" : k === i ? "run" : "";
+    li.querySelector(".dot").textContent = done || k < i ? "✓" : ""; });
+  const fps = 10, est = Math.max(40, uploaded.duration * fps * 0.25 + 35);
+  mark(0); $("barTxt").textContent = `Uploading ${uploaded.name}…`; $("bar").style.width = "2%";
+  let job;
+  try {
+    const r = await fetch("/api/analyze", { method: "POST", body: uploaded.file,
+      headers: { "X-Filename": encodeURIComponent(uploaded.name), "X-Fps": fps,
+                 "X-Hint": encodeURIComponent($("hint").value.trim()) } });
+    job = (await r.json()).job; if (!job) throw new Error("upload refused");
+  } catch (e) { return liveFail("Upload failed: " + e.message); }
+  const poll = async () => {
+    let s; try { s = await (await fetch("/api/status/" + job)).json(); } catch { return setTimeout(poll, 2000); }
+    $("liveLog").textContent = (s.cmd ? "$ " + s.cmd + "\n" : "") + s.log.join("\n");
+    if (s.state === "running") {
+      const frac = Math.min(.97, s.elapsed / est), i = LIVE_AT.filter(a => a <= frac).length - 1;
+      mark(Math.max(1, i)); $("bar").style.width = (frac * 100) + "%";
+      $("barTxt").textContent = `${LIVE_STAGES[Math.max(1, i)][0]}… ${s.elapsed}s elapsed (about ${Math.round(est)}s on this CPU)`;
+      return setTimeout(poll, 1500);
+    }
+    if (s.state === "failed") return liveFail(s.error);
+    uploaded.live = true; uploaded.secs = s.elapsed;
+    setData({ ...s.data, server: true }); approved = null; $("exId").value = ""; $("cTarget").value = "";
+    $("approved").classList.add("hidden"); $("rxDone").classList.add("hidden"); $("approveBtn").disabled = false;
+    maxStep = 1; runStages();
+  };
+  poll();
+}
+function liveFail(msg) {
+  $("bar").style.width = "100%"; $("bar").style.background = "var(--bad)";
+  $("barTxt").innerHTML = `<span class="err">Analysis stopped: ${msg}</span>`;
+}
+
+// 3 person
+let chosen = null;
+function renderPeople() {
+  $("people").innerHTML = D.people.map(p => `<div class="person" data-id="${p.person_id}">
+    <img src="${M(p.thumbnail)}" alt="Person ${p.person_id}">
+    <div class="meta"><b>Person ${p.person_id}</b>On screen ${Math.round(p.coverage * 100)}% ·
+      ${p.t_first.toFixed(1)}–${p.t_last.toFixed(1)}s<br>Detection confidence ${Math.round(p.mean_score * 100)}%</div></div>`).join("");
+  document.querySelectorAll(".person").forEach(el => el.onclick = () => {
+    document.querySelectorAll(".person").forEach(x => x.classList.remove("sel"));
+    el.classList.add("sel"); chosen = +el.dataset.id; $("toReview").disabled = false;
+  });
+  if (D.people.length === 1) document.querySelector(".person").click();
+}
+
+// 4 review
+function fieldInput(rule, key, label, step = 1) {
+  const val = rule[key];
+  if (val === null || val === undefined) return "";
+  const src = (rule.value_source || {})[key] || "default";
+  return `<div><label>${label} <span class="src ${src}" data-src="${rule.id}.${key}">${nice(src)}</span></label>
+    <input type="number" step="${step}" value="${val}" data-rule="${rule.id}" data-key="${key}"></div>`;
+}
+function renderReview() {
+  $("exName").textContent = "Review the AI draft: " + (T.name.en || "exercise");
+  const chips = [
+    ["Pattern", nice(EX.pattern)], ["Measured joint", nice(EX.dominant_feature)], ["Reps found", EX.reps_found],
+    ["Camera", nice(T.camera_view)], ["Usable frames", Math.round(EX.valid_fraction * 100) + "%"],
+    ["Overlap excluded", Math.round(EX.assisted_fraction * 100) + "%"],
+  ];
+  $("chips").innerHTML = chips.map(c => `<span class="chip">${c[0]}: <b>${c[1]}</b></span>`).join("");
+  $("rules").innerHTML = T.rules.map(r => r.type === "compensation_limit"
+    ? `<div class="rule"><h3>Safety limit: ${nice(r.feature)} <span class="tech">compensation</span></h3>
+        <div class="fields">${fieldInput(r, "max_value", "Maximum (deg)")}</div></div>`
+    : `<div class="rule"><h3>Main movement: ${nice(r.feature)} <span class="tech">${nice(r.type)}</span></h3>
+        <div class="fields">${fieldInput(r, "target", "Target angle (deg)", .1)}${fieldInput(r, "tolerance", "Tolerance ± (deg)")}
+        ${fieldInput(r, "rest_value", "Rest position (deg)", .1)}${fieldInput(r, "hold_seconds", "Hold at top (s)", .5)}</div>
+        ${r.measured ? `<div class="sub" style="margin:10px 0 0;font-size:12px">Measured over ${r.measured.n_frames} reps:
+          ${r.measured.min}–${r.measured.max} deg, spread ±${r.measured.std}</div>` : ""}</div>`).join("");
+  document.querySelectorAll("#rules input").forEach(inp => inp.oninput = () => {
+    const r = T.rules.find(x => x.id === inp.dataset.rule);
+    r[inp.dataset.key] = parseFloat(inp.value);
+    r.value_source = { ...(r.value_source || {}), [inp.dataset.key]: "therapist" };
+    const badge = document.querySelector(`[data-src="${r.id}.${inp.dataset.key}"]`);
+    badge.className = "src therapist"; badge.textContent = "therapist";
+    drawChart();
+  });
+  $("repTarget").value = T.rep_target; $("sets").value = T.sets;
+  $("repTarget").oninput = e => T.rep_target = +e.target.value;
+  $("sets").oninput = e => T.sets = +e.target.value;
+  $("instr").value = T.instructions.en || ""; $("instr").oninput = e => T.instructions.en = e.target.value;
+  $("flags").innerHTML = T.review_flags.map(f => `<div class="flag ${f.severity === "info" ? "info" : ""}">
+    <b style="white-space:nowrap">${nice(f.field.split(".")[0].replace(/\[.*\]/, ""))}</b><span>${f.reason}</span></div>`).join("")
+    || `<div class="flag info">Nothing flagged.</div>`;
+  $("postures").innerHTML = D.media.postures.map(p => `<figure><img src="${M(p)}" alt="${p}">
+    <figcaption>${p.split("posture_").pop().replace(".jpg", "")} posture</figcaption></figure>`).join("");
+  setVideo(uploaded && !uploaded.live ? "uploaded" : "review"); drawChart();
+}
+function setVideo(which) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.vid === which));
+  $("vid").src = which === "uploaded" && uploaded ? uploaded.url : M(D.media[which]);
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setVideo(t.dataset.vid));
+
+function drawChart() {
+  const svg = $("chart"), W = 640, H = 220, P = { l: 40, r: 10, t: 10, b: 24 };
+  const pts = D.trace.filter(p => p[1] !== null);
+  const t0 = D.trace[0][0], t1 = D.trace[D.trace.length - 1][0];
+  const x = t => P.l + (t - t0) / (t1 - t0) * (W - P.l - P.r), y = a => H - P.b - a / 180 * (H - P.t - P.b);
+  const tg = main.target, tol = main.tolerance;
+  let s = `<rect x="${P.l}" y="${y(Math.min(180, tg + tol))}" width="${W - P.l - P.r}" height="${y(tg - tol) - y(Math.min(180, tg + tol))}" fill="#E3F0F1"/>`;
+  if (main.rest_value != null) s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(main.rest_value)}" y2="${y(main.rest_value)}" stroke="#9DB8BE" stroke-dasharray="4 4"/>`;
+  [0, 45, 90, 135, 180].forEach(a => s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(a)}" y2="${y(a)}" stroke="#EDF1F2"/>
+    <text x="${P.l - 6}" y="${y(a) + 4}" font-size="10" text-anchor="end" fill="#5B6B77">${a}°</text>`);
+  for (let k = 0; k <= 6; k++) { const tt = t0 + (t1 - t0) * k / 6;
+    s += `<text x="${x(tt)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="#5B6B77">${tt.toFixed(0)}s</text>`; }
+  s += `<polyline fill="none" stroke="#0E5E6F" stroke-width="2" points="${pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ")}"/>`;
+  const thr = tg - tol, peaks = [];
+  for (let i = 2; i < pts.length - 2; i++) {
+    const a = pts[i][1];
+    if (!(a >= thr && a >= pts[i - 1][1] && a >= pts[i + 1][1] && a >= pts[i - 2][1] && a > pts[i + 2][1])) continue;
+    const last = peaks[peaks.length - 1];
+    if (last && pts[i][0] - last[0] < 1.5) { if (a > last[1]) peaks[peaks.length - 1] = pts[i]; }
+    else peaks.push(pts[i]);
+  }
+  peaks.forEach(p => s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4.5" fill="#D9622B"/>`);
+  svg.innerHTML = s;
+  $("chartTitle").textContent = nice(main.feature) + " over time";
+}
+$("toApprove").onclick = () => { unlock(3); renderApprove(); };
+
+// 5 approve
+function issues() {
+  const out = [];
+  if (main.type === "rep_rom") {
+    if (!(main.target >= 0)) out.push("set a target angle");
+    if (!(main.tolerance > 0)) out.push("set a tolerance");
+    if (!(main.rest_value >= 0)) out.push("set the rest position");
+    if (Math.abs(main.target - main.rest_value) <= main.tolerance + (main.rest_tolerance || main.tolerance))
+      out.push("target is too close to the rest position");
+  }
+  if (!(T.rep_target >= 1)) out.push("set reps per set");
+  return out;
+}
+function renderApprove() {
+  $("exId").value = $("exId").value || (T.name.en || "exercise").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const rows = [
+    ["Exercise", T.name.en], ["Measured joint", nice(main.feature)],
+    ["Target", `${main.target}° ± ${main.tolerance}°`], ["Rest position", `${main.rest_value}°`],
+    ["Hold at top", `${main.hold_seconds || 0}s`], ["Reps × sets", `${T.rep_target} × ${T.sets}`],
+    ...T.rules.filter(r => r.type === "compensation_limit").map(r => ["Safety limit", `${nice(r.feature)} ≤ ${r.max_value}°`]),
+    ["Stops on", T.safety.stop_on.join(", ")], ["Open review items", T.review_flags.length],
+  ];
+  $("approveSummary").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join("");
+  const iss = issues();
+  $("approveErr").textContent = iss.length ? "Cannot approve yet: " + iss.join("; ") : "";
+  $("approveBtn").disabled = iss.length > 0 || !!approved;
+  $("approveCli").textContent = `python -m tbcv.therapist approve ${R.replace("../", "")}/${EX.folder} --exercise ${$("exId").value} --by "${$("approver").value}" --reason "${$("reason").value}"`;
+}
+["exId", "approver", "reason"].forEach(id => $(id).oninput = renderApprove);
+async function sha256(text) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch { return "(computed on save)"; }
+}
+async function postJSON(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || "request failed"); return j;
+}
+$("approveBtn").onclick = async () => {
+  if (!$("approver").value.trim() || !$("reason").value.trim()) { $("approveErr").textContent = "Name and reason are required."; return; }
+  if (D.server) {  // real approval: the clinic folder gets a new locked version
+    $("approveBtn").disabled = true;
+    try {
+      const a = await postJSON("/api/approve", { run: R, folder: EX.folder, template: T, exercise_id: $("exId").value,
+        by: $("approver").value, reason: $("reason").value });
+      approved = { id: a.exercise_id, version: a.version, by: a.approved_by, at: new Date(a.approved_at).toLocaleString(), hash: a.template_sha256 };
+    } catch (e) { $("approveErr").textContent = e.message; $("approveBtn").disabled = false; return; }
+  } else {
+    const hash = await sha256(JSON.stringify(T));
+    approved = { id: $("exId").value, version: 1, by: $("approver").value, at: new Date().toLocaleString(), hash };
+  }
+  $("approved").classList.remove("hidden");
+  $("approved").innerHTML = `<b style="color:var(--ok);font-size:17px">✓ Approved: ${approved.id} v${approved.version}</b>
+    <div class="spacer"></div><div class="kv"><dt>Approved by</dt><dd>${approved.by}</dd><dt>At</dt><dd>${approved.at}</dd>
+    <dt>Reason</dt><dd>${$("reason").value}</dd><dt>Fingerprint</dt><dd class="mono">${approved.hash}</dd></div>
+    <div class="spacer"></div><div class="sub" style="margin:0">Version is now locked. Any later edit becomes v${approved.version + 1}; an edited file is refused by the parent app.</div>
+    <div class="spacer"></div><button class="btn" id="toRx">Prescribe to a child</button>`;
+  $("approveBtn").disabled = true;
+  $("toRx").onclick = () => { unlock(4); renderRx(); };
+};
+
+// 6 prescribe
+function renderRx() {
+  if (!$("cTarget").value) {
+    $("cTarget").value = Math.round(main.target - 10); $("cTol").value = Math.max(12, main.tolerance);
+    $("cReps").value = Math.min(5, T.rep_target); $("cSets").value = 1; $("cHold").value = main.hold_seconds || 0;
+  }
+  const tg = +$("cTarget").value, tol = +$("cTol").value, rest = main.rest_value;
+  const err = !(tg > 0 && tg <= 180) ? "Target must be 1–180°" : !(tol > 0) ? "Tolerance must be above 0"
+    : Math.abs(tg - rest) <= tol + (main.rest_tolerance || tol) ? `Target is too close to the rest position (${rest}°) for these tolerances` : "";
+  $("rxErr").textContent = err; $("rxBtn").disabled = !!err;
+  // gauge: semicircle 0..180
+  const cx = 160, cy = 160, r = 130, pt = a => [cx - r * Math.cos(a * Math.PI / 180), cy - r * Math.sin(a * Math.PI / 180)];
+  const arc = (a1, a2, col, w) => { const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
+    return `<path d="M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  let s = arc(0, 180, "#E5EBED", 16);
+  if (!err) s += arc(Math.max(0, tg - tol), Math.min(180, tg + tol), "#2E7D4F", 16);
+  const [mx, my] = pt(main.target); s += `<circle cx="${mx}" cy="${my}" r="6" fill="#0E5E6F"/>`;
+  const [rx, ry] = pt(rest); s += `<circle cx="${rx}" cy="${ry}" r="6" fill="#9DB8BE"/>`;
+  s += `<text x="${cx}" y="${cy - 30}" text-anchor="middle" font-size="30" font-weight="700" fill="#17252F">${tg}°</text>
+        <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="12" fill="#5B6B77">child's target ± ${tol}°</text>`;
+  $("gauge").innerHTML = s;
+  $("gaugeTxt").innerHTML = `Green = a rep counts as <b>done right</b>. Therapist demo reached <b>${main.target}°</b> (dark dot); rest is <b>${rest}°</b> (grey dot). ${$("cReps").value} reps × ${$("cSets").value} set(s), ${$("perWeek").value}× per week.`;
+  $("rxCli").textContent = `python -m tbcv.therapist prescribe --child ${$("child").value} --exercise ${approved ? approved.id : "<id>"} --overrides ${$("child").value}.json --per-week ${$("perWeek").value}`;
+}
+["cTarget", "cTol", "cReps", "cSets", "perWeek", "child", "cHold", "cAssist"].forEach(id => $(id).oninput = renderRx);
+$("rxBtn").onclick = async () => {
+  const child = $("child").selectedOptions[0].textContent;
+  const ov = { rules: { [main.id]: { target: +$("cTarget").value, tolerance: +$("cTol").value, hold_seconds: +$("cHold").value } },
+    rep_target: +$("cReps").value, sets: +$("cSets").value, assistance: { level: $("cAssist").value, notes: { en: $("cNote").value } } };
+  let rx = null;
+  if (D.server) {  // real prescription: the parent portal picks it up from the clinic folder
+    if (!approved) { $("rxErr").textContent = "Approve the exercise first."; return; }
+    $("rxBtn").disabled = true;
+    try {
+      rx = await postJSON("/api/prescribe", { child_id: $("child").value, exercise_id: approved.id, version: approved.version,
+        overrides: ov, per_week: +$("perWeek").value, notes: $("cNote").value, by: $("approver").value });
+    } catch (e) { $("rxErr").textContent = e.message; $("rxBtn").disabled = false; return; }
+    $("rxBtn").disabled = false;
+  }
+  $("rxDone").classList.remove("hidden");
+  $("rxDone").innerHTML = `<b style="color:var(--ok);font-size:17px">✓ Prescribed to ${child}</b><div class="spacer"></div>
+    <div class="row">
+      <div class="stat"><div class="l">Target</div><div class="big">${ov.rules[main.id].target}°</div><div class="l">± ${ov.rules[main.id].tolerance}° (demo: ${main.target}°)</div></div>
+      <div class="stat"><div class="l">Reps × sets</div><div class="big">${ov.rep_target}×${ov.sets}</div><div class="l">${$("perWeek").value} sessions / week</div></div>
+      <div class="stat"><div class="l">Help level</div><div class="big" style="font-size:24px;padding:6px 0">${ov.assistance.level}</div><div class="l">${$("cNote").value}</div></div>
+    </div><div class="spacer"></div>
+    <div class="sub" style="margin:0">Child-specific values are tagged <span class="src child_specific">child specific</span>. The parent app downloads this plan; each rep is checked against the green band and the results come back to this portal.</div>
+    ${rx ? `<div class="spacer"></div><div class="sub" style="margin:0">Saved as <b>${rx.prescription_id}</b> &middot; <a href="http://localhost:8766/?child=${$("child").value}" target="_blank">Open the parent portal &rarr;</a></div>` : ""}
+    <div class="spacer"></div><div class="mono" style="background:#fff;padding:10px;border-radius:8px">${JSON.stringify(ov)}</div>`;
+};
+go(0);
+</script>
+</body>
+</html>

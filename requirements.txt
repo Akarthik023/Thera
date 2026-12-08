@@ -1,0 +1,11 @@
+numpy
+scipy
+opencv-python
+pydantic>=2
+rtmlib
+# ONNX Runtime comes with rtmlib (CPU build). For the GPU see README > Real-time pose: install
+# onnxruntime-gpu instead, and do not list onnxruntime here, or pip puts the CPU build back over it.
+mediapipe
+imageio-ffmpeg
+pytest
+# optional: pyttsx3 (spoken cues in the parent runner)
