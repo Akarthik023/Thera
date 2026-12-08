@@ -37,7 +37,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from tbcv import render, video
+from tbcv import ai_draft, render, video
 from tbcv.config import CVConfig, make_pose
 from tbcv.consistency import compare_on_track
 from tbcv.drafting import draft_template, finalize
@@ -219,6 +219,9 @@ def draft(out_dir: Path, person_id: int, cfg: CVConfig | None = None, *, perform
                              pose_model=artifact["pose_model"], performer=performer, camera_view=camera_view,
                              exercise_hint=hint)
         tpl = finalize(tpl, fs)
+        ai = ai_draft.provider()  # off unless TB_AI_PROVIDER is set
+        if ai is not None:
+            tpl = ai_draft.improve_wording(tpl, ai)
         ex_dir = out_dir / f"exercise_{k}"
         ex_dir.mkdir()
         # media fields hold file names relative to the exercise folder in this CV-only POC
