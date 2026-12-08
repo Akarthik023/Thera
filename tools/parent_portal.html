@@ -205,6 +205,8 @@
         <div class="controls">
           <button class="btn ghost" id="cHelp" title="Tell the app you are holding or guiding your child">I'm helping</button>
           <button class="btn ghost" id="cCue" title="The last tip did not fit what happened">That tip was wrong</button>
+          <button class="btn ghost" id="cMute" title="Turn the spoken tips off or on">Mute voice</button>
+          <button class="btn ghost" id="cReplay" title="Hear the last tip again" disabled>Replay</button>
           <span class="sep"></span>
           <button class="btn warn" data-safety="fatigue">Tired</button>
           <button class="btn warn" data-safety="pain">Pain</button>
@@ -347,7 +349,31 @@ async function openDetail(p) {
 
 $("startBtn").onclick = startSession;
 $("rAgain").onclick = () => openDetail(cur);
+
+// Spoken cues: one player, so two voices never overlap. A tip that arrives while another is playing is dropped
+// (it would be late); safety and finish messages interrupt.
+const player = new Audio();
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+let muted = false, heard = 0, lastAudio = null;
+function play(url) { player.src = url; player.play().catch(() => {}); }
+function speak(s) {
+  if (!s.audio_id || s.audio_id === heard) return;
+  heard = s.audio_id;
+  if (!s.audio) return;
+  lastAudio = s.audio; $("cReplay").disabled = false;
+  if (muted || (!s.audio_urgent && !player.paused && !player.ended)) return;
+  play(s.audio);
+}
+$("cMute").onclick = () => {
+  muted = !muted;
+  if (muted) player.pause();
+  $("cMute").classList.toggle("on", muted); $("cMute").textContent = muted ? "Voice off" : "Mute voice";
+};
+$("cReplay").onclick = () => { if (lastAudio) play(lastAudio); };
+
 async function startSession() {
+  play(SILENCE);  // browsers only allow sound that starts from a tap
+  heard = 0; lastAudio = null; $("cReplay").disabled = true;
   $("startBtn").disabled = true; $("startErr").textContent = "";
   try { await api("/api/session/start", { child, exercise: cur.exercise_id, source: $("source").value }); }
   catch (e) { $("startErr").textContent = e.message; $("startBtn").disabled = false; return; }
@@ -382,6 +408,7 @@ async function tick() {
     return;
   }
   $("setup").classList.add("hidden");
+  speak(s);
   const st = STATUS[s.status] || [s.status, ""];
   const good = s.step === "at target" || s.step === "holding";
   $("lStatus").textContent = s.status === "tracking" ? (good ? "Good, at the target!" : "Following · " + s.step) : st[0];
@@ -404,7 +431,7 @@ async function tick() {
 async function control(action) { try { await api("/api/session/control", { action }); } catch {} }
 $("cHelp").onclick = () => control("help");
 $("cCue").onclick = async () => { await control("cue_wrong"); $("cCue").textContent = "Thanks, noted"; setTimeout(() => $("cCue").textContent = "That tip was wrong", 1500); };
-$("cStop").onclick = () => control("stop");
+$("cStop").onclick = () => { player.pause(); control("stop"); };
 document.querySelectorAll("[data-safety]").forEach(b => b.onclick = () => control(b.dataset.safety));
 
 function showResult(r) {

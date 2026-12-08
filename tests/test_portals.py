@@ -110,7 +110,39 @@ def test_therapist_to_parent_portal_loop(portals):
     assert h["this_week"] == 1 and h["sessions"][0]["correct"] == 3
     assert _call(par + "/api/plan/diya")[1][0]["done_this_week"] == 1
 
+    # the cue audio was made and is served
+    spoken = sorted((root / "clinic" / "voice" / "en").glob("*.wav"))
+    assert spoken
+    assert urllib.request.urlopen(f"{par}/clinic/voice/en/{spoken[0].name}").status == 200
+
     # the children's records are not served as files
-    for path in ("/clinic/children/diya/plan.json", "/clinic/audit.jsonl", "/runs/demo/analysis.json"):
+    for path in ("/clinic/children/diya/plan.json", "/clinic/audit.jsonl", "/runs/demo/analysis.json",
+                 "/clinic/voice/../children/diya/plan.json"):
         with pytest.raises(urllib.error.HTTPError):
             urllib.request.urlopen(par + path)
+
+
+def test_session_state_points_the_page_at_the_cue_audio(portals, monkeypatch):
+    """Each new cue gets a new audio_id and a playable file, including the pain warning."""
+    ps, clinic, root = portals["ps"], portals["clinic"], portals["root"]
+    clinic.approve(root / "runs" / "demo" / "exercise_0", "arm_raise", "Dr. Priya", "test")
+    clinic.prescribe("diya", "arm_raise", prescribed_by="Dr. Priya")
+    monkeypatch.setattr(ps.Runner, "realtime", True)
+    vid = root / "dataset" / "01_kid.mp4"
+    vid.parent.mkdir()
+    write_video(vid, ArmRaise(reps=5).duration)
+
+    runner = ps.Runner("diya", "arm_raise", "dataset/01_kid.mp4")
+    seen, reported = {}, False
+    while runner.thread.is_alive():
+        s = runner.state()
+        if s["phase"] == "live" and not reported:
+            runner.control("pain")
+            reported = True
+        if s.get("audio_id"):
+            seen[s["audio_id"]] = (s["audio"], s["audio_urgent"])
+        time.sleep(0.02)
+
+    url, urgent = seen[max(seen)]
+    assert urgent and (root / url.lstrip("/")).exists()
+    assert url == ps.voice_urls(runner.item["template"])["safety_stop"]

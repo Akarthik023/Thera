@@ -30,14 +30,17 @@ sys.path.insert(0, str(ROOT))
 from tbcv.assessment import headline  # noqa: E402
 from tbcv.clinic import Clinic, ClinicError  # noqa: E402
 from tbcv.config import CVConfig, make_pose  # noqa: E402
+from tbcv.feedback import FORCED_TRIGGERS  # noqa: E402
 from tbcv.parent import AMBER, ParentSession, frames, state_color  # noqa: E402
 from tbcv.render import draw_skeleton  # noqa: E402
+from tbcv.voice import build_cue_audio  # noqa: E402
 
 log = logging.getLogger("tbcv.parent_portal")
 CLINIC = Clinic(ROOT / "clinic")
 PAGE = Path(__file__).with_name("parent_portal.html")
 DATASET = ROOT / "dataset"
 LANG = "en"
+VOICE_FILE = re.compile(r"/clinic/voice/[a-z]{2,3}/(system|beep)_[0-9a-f]{20}\.wav")
 
 
 def _t(d: dict | None) -> str:
@@ -120,6 +123,17 @@ def sources() -> list[dict]:
     return out
 
 
+# ------------------------------------------------------------------------------------------- voice
+def voice_urls(template: dict) -> dict[str, str]:
+    """Cue key -> audio URL. A voice problem must never stop a session: the cues are still shown as text."""
+    try:
+        files = build_cue_audio(template, ROOT / "clinic" / "voice", LANG)
+    except Exception:  # noqa: BLE001
+        log.exception("no voice for this session")
+        return {}
+    return {key: _url(path) for key, path in files.items()}
+
+
 # ------------------------------------------------------------------------------------------- live session
 class Runner:
     """One live session on a background thread. The page reads `state()` and the MJPEG stream and sends
@@ -176,6 +190,8 @@ class Runner:
         except Exception as e:  # noqa: BLE001
             self.st = {"phase": "error", "message": f"Could not start the pose model: {e}"}
             return
+        audio = voice_urls(tpl)
+        spoken = {"audio": None, "audio_id": 0, "audio_urgent": False}  # the page plays each new audio_id once
         live = self.source.isdigit()
         src = self.source if live else str(ROOT / self.source)
         cue_text, cue_until, correcting_until = None, 0, 0
@@ -217,6 +233,8 @@ class Runner:
                     if out.cue:
                         cue_text = _t(out.cue.text) or out.cue.key
                         cue_until = t_ms + 3000
+                        spoken = {"audio": audio.get(out.cue.key), "audio_id": spoken["audio_id"] + 1,
+                                  "audio_urgent": out.cue.trigger in FORCED_TRIGGERS}
                         if out.cue.trigger.startswith("correction"):
                             correcting_until = t_ms + 2000
                     color = state_color(out, t_ms < correcting_until)
@@ -227,7 +245,7 @@ class Runner:
                         "hold_ms": out.hold_ms, "hold_target_ms": out.hold_target_ms,
                         "cue": cue_text if t_ms < cue_until else None, "correcting": t_ms < correcting_until,
                         "helping": s.helping, "auto_helping": s.auto_assisted, "fps": round(fps),
-                        "t": round(t_ms / 1000), "reports": len(s.cue_reports),
+                        "t": round(t_ms / 1000), "reports": len(s.cue_reports), **spoken,
                     }
                 if s.last_child is not None:
                     img = draw_skeleton(img, s.last_child.kps, s.last_child.kp_scores, min_s, color)
@@ -332,8 +350,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._stream()
         except ClinicError as e:
             return self._json({"error": str(e)}, 400)
-        # media only: the approved exercises' clips and pictures, and the test videos. Never the children's data.
-        if path.startswith("/clinic/exercises/") or path.startswith("/dataset/"):
+        # media only: the approved exercises' clips and pictures, the cue audio and the test videos. Never the
+        # children's data.
+        if path.startswith("/clinic/exercises/") or path.startswith("/dataset/") or VOICE_FILE.fullmatch(path):
             return super().do_GET()
         return self._json({"error": "not found"}, 404)
 
